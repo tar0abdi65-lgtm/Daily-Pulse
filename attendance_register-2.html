@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Register</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mammoth/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --navy:#0f1b35; --green:#1a7a4a; --green2:#15643d; --gl:#e6f4ed;
+  --red:#c0392b; --rl:#fdecea; --amber:#e67e22; --al:#fef3e2;
+  --blue:#2563eb; --bl:#eff6ff;
+  --ink:#1a1a2e; --inkm:#4a4a6a; --inkl:#8888aa;
+  --bg:#f4f5f9; --w:#fff; --border:#dde1ef;
+  --sh:0 2px 12px rgba(15,27,53,.10); --shl:0 8px 32px rgba(15,27,53,.16);
+  --r:12px; --rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+
+/* HEADER */
+header{background:var(--navy);color:#fff;padding:0 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 2px 16px rgba(15,27,53,.4);position:sticky;top:0;z-index:50;min-height:62px}
+.hl{display:flex;align-items:center;gap:12px;padding:10px 0}
+.logo{width:42px;height:42px;background:var(--green);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.htitle{font-size:16px;font-weight:800}
+.hsub{font-size:11px;color:#8899cc;font-family:'IBM Plex Mono',monospace;margin-top:2px}
+.hr2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0}
+.clock-badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:5px 11px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#aac}
+.cs-wrap{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:5px 11px;display:flex;align-items:center;gap:6px;font-size:13px;color:#dde}
+.cs-wrap select{background:transparent;border:none;color:#fff;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;cursor:pointer;outline:none}
+.cs-wrap select option{color:var(--ink);background:#fff}
+
+/* TABS */
+.tabs{background:var(--w);border-bottom:1px solid var(--border);display:flex;padding:0 20px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:14px 16px;font-size:13px;font-weight:600;color:var(--inkl);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;user-select:none;transition:all .2s}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--green);border-bottom-color:var(--green)}
+
+/* LAYOUT */
+.wrap{max-width:1160px;margin:0 auto;padding:20px 16px}
+.grid2{display:grid;grid-template-columns:290px 1fr;gap:18px;align-items:start}
+.grid2x2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+
+/* CARD */
+.card{background:var(--w);border-radius:var(--r);border:1px solid var(--border);box-shadow:var(--sh);overflow:hidden;margin-bottom:0}
+.ch{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ch.green{background:var(--green);color:#fff}
+.ch.navy{background:var(--navy);color:#fff}
+.ct{font-size:14px;font-weight:700}
+.cm{font-size:11px;color:rgba(255,255,255,.7);font-family:'IBM Plex Mono',monospace;margin-top:2px}
+.cbody{padding:18px}
+
+/* BUTTONS */
+.btn{padding:7px 14px;border-radius:var(--rs);border:none;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;transition:all .15s}
+.btn:active{transform:scale(.97)}
+.btn-g{background:var(--green);color:#fff}.btn-g:hover{background:var(--green2)}
+.btn-o{background:#fff;color:var(--ink);border:1px solid var(--border)}.btn-o:hover{border-color:#aaa}
+.btn-d{background:var(--rl);color:var(--red);border:1px solid #f5c6c3}
+.btn-a{background:var(--al);color:var(--amber);border:1px solid #fcd98a}
+.btn-b{background:var(--bl);color:var(--blue);border:1px solid #bfdbfe}
+.btn-sm{padding:5px 11px;font-size:11px}
+.btn-full{width:100%;justify-content:center;margin-top:6px}
+
+/* FORM */
+.fg{margin-bottom:13px}
+.fl{display:block;font-size:11px;font-weight:700;color:var(--inkm);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.fi,.fsel,.fta{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:var(--rs);font-size:13px;font-family:'Inter',sans-serif;outline:none;background:var(--bg);color:var(--ink);transition:border .15s}
+.fi:focus,.fsel:focus,.fta:focus{border-color:var(--green);background:#fff}
+.fsel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238888aa'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:28px}
+.fn{font-size:12px;color:var(--inkl);margin-top:5px;line-height:1.5}
+
+/* CALENDAR */
+.cal-nav{display:flex;gap:3px}
+.cal-nav button{background:rgba(255,255,255,.2);border:none;color:#fff;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center}
+.cal-nav button:hover{background:rgba(255,255,255,.35)}
+.cal-grid{padding:12px}
+.cal-dh{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
+.cal-dl{text-align:center;font-size:10px;font-weight:700;color:var(--inkl);padding:3px 0;font-family:'IBM Plex Mono',monospace}
+.cal-cells{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;position:relative;transition:all .15s;user-select:none}
+.cc:not(.empty):hover{background:var(--gl);color:var(--green)}
+.cc.sel{background:var(--green)!important;color:#fff!important;font-weight:700}
+.cc.today{border:2px solid var(--green);color:var(--green);font-weight:700}
+.cc.wknd{color:var(--inkl)}
+.cc.hr::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--amber)}
+.cc.sel.hr::after{background:rgba(255,255,255,.8)}
+.cc.empty{cursor:default}
+.sel-bar{margin:0 12px 12px;padding:9px 13px;background:var(--gl);border-radius:8px;border-left:3px solid var(--green);font-size:12px;font-weight:600;color:var(--green);font-family:'IBM Plex Mono',monospace}
+
+/* SUBJECT CHIPS */
+.subj-bar{padding:9px 14px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.slbl{font-size:11px;font-weight:700;color:var(--inkm);text-transform:uppercase;letter-spacing:.5px;margin-right:3px}
+.chip{padding:4px 11px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--inkm);transition:all .15s;user-select:none}
+.chip:hover{border-color:var(--green);color:var(--green)}
+.chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+
+/* SEARCH */
+.sbar{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:7px;align-items:center}
+.swrap{position:relative;flex:1}
+.sico{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--inkl);pointer-events:none}
+.si{width:100%;padding:8px 11px 8px 32px;border:1px solid var(--border);border-radius:var(--rs);font-size:13px;font-family:'Inter',sans-serif;outline:none;background:var(--bg)}
+.si:focus{border-color:var(--green);background:#fff}
+
+/* QUICK MARK */
+.qmark{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;background:var(--bg);flex-wrap:wrap}
+.qlbl{font-size:11px;color:var(--inkm);font-weight:600;margin-right:3px}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th,.tbl td{padding:10px 13px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+.tbl th{background:var(--bg);font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--inkl);font-family:'IBM Plex Mono',monospace;text-align:left}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafbfe}
+.mono{font-family:'IBM Plex Mono',monospace}
+.snum{font-family:'IBM Plex Mono',monospace;color:var(--inkl);font-size:11px}
+.sname{font-weight:700;display:block}
+.sph{font-size:11px;color:var(--inkl);margin-top:2px;font-family:'IBM Plex Mono',monospace}
+
+/* ATT BUTTONS */
+.attog{display:flex;align-items:center;justify-content:center;gap:7px}
+.abtn{width:36px;height:36px;border-radius:8px;border:2px solid transparent;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;font-weight:800;transition:all .15s}
+.abtn:hover{transform:scale(1.08)}
+.pbtn{background:var(--gl);border-color:#b7e0c8;color:var(--green)}
+.pbtn.on{background:var(--green);color:#fff;border-color:var(--green)}
+.xbtn{background:var(--rl);border-color:#f5c6c3;color:var(--red)}
+.xbtn.on{background:var(--red);color:#fff;border-color:var(--red)}
+.asts{font-size:11px;font-weight:800;min-width:22px;text-align:center;font-family:'IBM Plex Mono',monospace}
+.asts.P{color:var(--green)}.asts.A{color:var(--red)}.asts.none{color:var(--inkl)}
+.delbtn{background:var(--rl);color:var(--red);border:1px solid #f5c6c3;width:32px;height:32px;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px}
+.delbtn:hover{background:#fbc1bc}
+
+/* STATS */
+.sstrip{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border)}
+.sbox{padding:13px 10px;border-right:1px solid var(--border);text-align:center}
+.sbox:last-child{border-right:none}
+.sv{font-size:22px;font-weight:800;font-family:'IBM Plex Mono',monospace}
+.sv.g{color:var(--green)}.sv.r{color:var(--red)}.sv.a{color:var(--amber)}.sv.b{color:var(--blue)}
+.slb{font-size:10px;color:var(--inkl);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+/* DONUT */
+.dwrap{position:relative;width:60px;height:60px;flex-shrink:0}
+.dwrap svg{transform:rotate(-90deg)}
+.dlbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dpct{font-size:13px;font-weight:800;color:#fff;font-family:'IBM Plex Mono',monospace}
+.dsub{font-size:8px;color:rgba(255,255,255,.6);text-transform:uppercase}
+
+/* PCT BAR / CHIP */
+.pbw{display:inline-block;background:var(--border);border-radius:4px;height:6px;width:68px;overflow:hidden;vertical-align:middle;margin-left:7px}
+.pbf{height:100%;border-radius:4px;background:var(--green)}
+.pbf.r{background:var(--red)}.pbf.a{background:var(--amber)}
+.pchip{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace}
+.pchip.g{background:var(--gl);color:var(--green)}.pchip.a{background:var(--al);color:var(--amber)}.pchip.r{background:var(--rl);color:var(--red)}
+
+/* REPORT CARD */
+.rcard{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:14px}
+.rch{background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rcn{font-size:16px;font-weight:800}
+.rcm{font-size:11px;color:#99aacc;font-family:'IBM Plex Mono',monospace;margin-top:2px}
+.rcst{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border)}
+.rcstb{padding:12px;text-align:center;border-right:1px solid var(--border)}
+.rcstb:last-child{border-right:none}
+.rcsv{font-size:20px;font-weight:800;font-family:'IBM Plex Mono',monospace}
+.rcsl{font-size:10px;color:var(--inkl);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-top:1px}
+.alog{padding:13px 16px}
+.algt{font-size:11px;font-weight:700;color:var(--inkm);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.atag{display:inline-block;background:var(--rl);color:var(--red);border:1px solid #f5c6c3;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;margin:2px;font-family:'IBM Plex Mono',monospace}
+.srtbl{width:100%;border-collapse:collapse}
+.srtbl th,.srtbl td{padding:8px 12px;border-bottom:1px solid var(--border);font-size:12px}
+.srtbl th{background:var(--bg);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--inkl)}
+
+/* SETTINGS LIST ITEM */
+.sli{display:flex;align-items:center;gap:8px;padding:8px 11px;background:var(--bg);border-radius:8px;border:1px solid var(--border)}
+.sli-name{flex:1;font-size:13px;font-weight:600}
+.sli-del{background:var(--rl);color:var(--red);border:1px solid #f5c6c3;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
+.sli-del:hover{background:#fbc1bc}
+
+/* MODAL */
+.moverlay{display:none;position:fixed;inset:0;background:rgba(15,27,53,.55);z-index:200;align-items:center;justify-content:center;padding:16px}
+.moverlay.open{display:flex}
+.modal{background:#fff;border-radius:13px;width:100%;max-width:500px;box-shadow:var(--shl);overflow:hidden;animation:su .22s ease}
+@keyframes su{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.mh{background:var(--navy);color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+.mt{font-size:14px;font-weight:700}
+.mc{background:none;border:none;color:rgba(255,255,255,.7);font-size:20px;cursor:pointer;line-height:1}
+.mc:hover{color:#fff}
+.mb{padding:18px}
+.mf{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:9px;background:var(--bg)}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--navy);color:#fff;padding:11px 18px;border-radius:9px;font-size:13px;font-weight:600;box-shadow:var(--shl);transform:translateY(60px);opacity:0;transition:all .3s;z-index:300}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.green{background:var(--green)}.toast.red{background:var(--red)}.toast.amber{background:var(--amber)}
+
+/* HELP NOTE */
+.hnote{margin:10px 14px 0;padding:9px 13px;background:var(--bl);border-left:3px solid var(--blue);border-radius:8px;color:#1e3a8a;font-size:12px;line-height:1.6}
+
+/* EMPTY */
+.empty-st{text-align:center;padding:38px 18px;color:var(--inkl)}
+.eico{font-size:38px;margin-bottom:8px}
+
+/* PRINT */
+@media print{
+  header,.tabs,.qmark,.sbar,.subj-bar,.reg-acts,.moverlay,.toast,.hnote,.delbtn,.abtn,.btn{display:none!important}
+  .wrap{padding:0}.card{box-shadow:none;border:1px solid #ccc}
+  .asts{font-size:14px;font-weight:800}body{background:#fff}
+  .sstrip{border-top:2px solid #aaa}@page{margin:1.5cm}
+}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .grid2{grid-template-columns:1fr}
+  .grid2x2{grid-template-columns:1fr}
+  .sstrip{grid-template-columns:repeat(2,1fr)}
+  .rcst{grid-template-columns:repeat(2,1fr)}
+  header{padding:0 12px}
+  .tabs{padding:0 8px}
+  .tab{padding:11px 9px;font-size:12px}
+  .clock-badge{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="hl">
+    <div class="logo" id="hLogo">📋</div>
+    <div>
+      <div class="htitle" id="hTitle">Attendance Register</div>
+      <div class="hsub" id="hSub">Elwak DEB Comprehensive School · Mandera</div>
+    </div>
+  </div>
+  <div class="hr2">
+    <div class="clock-badge" id="clockEl">--:--:-- --</div>
+    <div class="cs-wrap">
+      📚&nbsp;
+      <select id="classSelect" onchange="onClassChange()"></select>
+    </div>
+  </div>
+</header>
+
+<!-- ══ TABS ══ -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('register')">📋 Daily Register</div>
+  <div class="tab" onclick="switchTab('search')">🔍 Student Report</div>
+  <div class="tab" onclick="switchTab('summary')">📊 Class Summary</div>
+  <div class="tab" onclick="switchTab('settings')">⚙️ Settings</div>
+</div>
+
+<!-- ══ TAB: REGISTER ══ -->
+<div id="tab-register">
+  <div class="wrap">
+    <div class="grid2">
+
+      <!-- Calendar -->
+      <div class="card">
+        <div class="ch green">
+          <div>
+            <div class="ct" id="calTitle"></div>
+            <div class="cm" id="calMeta"></div>
+          </div>
+          <div class="cal-nav">
+            <button onclick="changeMonth(-1)">‹</button>
+            <button onclick="goToday()">●</button>
+            <button onclick="changeMonth(1)">›</button>
+          </div>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-dh">
+            <div class="cal-dl">Su</div><div class="cal-dl">Mo</div><div class="cal-dl">Tu</div>
+            <div class="cal-dl">We</div><div class="cal-dl">Th</div><div class="cal-dl">Fr</div><div class="cal-dl">Sa</div>
+          </div>
+          <div class="cal-cells" id="calCells"></div>
+        </div>
+        <div class="sel-bar" id="selBar"></div>
+      </div>
+
+      <!-- Register -->
+      <div class="card">
+        <div class="ch green">
+          <div>
+            <div class="ct" id="regTitle">Register</div>
+            <div class="cm" id="regMeta"></div>
+          </div>
+          <div class="reg-acts" style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn btn-o btn-sm" onclick="openAddModal()">+ Student</button>
+            <button class="btn btn-o btn-sm" onclick="openImportModal()">⤴ Import</button>
+            <button class="btn btn-o btn-sm" onclick="window.print()">🖨 Print</button>
+            <button class="btn btn-o btn-sm" onclick="exportExcel()">📊 Excel</button>
+            <button class="btn btn-g btn-sm" onclick="saveAtt()">💾 Save</button>
+          </div>
+        </div>
+        <div class="hnote">Open this file in Chrome or Edge. All data saves in your browser — no internet needed.</div>
+        <div class="subj-bar" id="subjBar"><span class="slbl">Subject:</span></div>
+        <div class="sbar">
+          <div class="swrap">
+            <span class="sico">🔍</span>
+            <input type="text" class="si" id="regSearch" placeholder="Filter by name…" oninput="renderReg()">
+          </div>
+          <button class="btn btn-o btn-sm" onclick="document.getElementById('regSearch').value='';renderReg()">Clear</button>
+        </div>
+        <div class="qmark">
+          <span class="qlbl">Mark all:</span>
+          <button class="btn btn-g btn-sm" onclick="markAll('P')">✓ Present</button>
+          <button class="btn btn-d btn-sm" onclick="markAll('A')">✗ Absent</button>
+          <button class="btn btn-o btn-sm" onclick="markAll('')">↺ Clear</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>#</th><th>Student Name</th><th>Parent Phone</th>
+                <th style="text-align:center">Attendance</th>
+                <th style="text-align:center">Del</th>
+              </tr>
+            </thead>
+            <tbody id="regBody"></tbody>
+          </table>
+        </div>
+        <div class="sstrip">
+          <div class="sbox"><div class="sv g" id="stP">0</div><div class="slb">Present</div></div>
+          <div class="sbox"><div class="sv r" id="stA">0</div><div class="slb">Absent</div></div>
+          <div class="sbox"><div class="sv b" id="stT">0</div><div class="slb">Enrolled</div></div>
+          <div class="sbox"><div class="sv a" id="stPct">—</div><div class="slb">Rate</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB: SEARCH ══ -->
+<div id="tab-search" style="display:none">
+  <div class="wrap">
+    <div class="card">
+      <div class="ch navy">
+        <div><div class="ct">Student Attendance Report</div><div class="cm">Search any student to see full history</div></div>
+      </div>
+      <div class="cbody">
+        <div class="swrap" style="margin-bottom:16px">
+          <span class="sico">🔍</span>
+          <input type="text" class="si" id="reportSearch" placeholder="Type student name…" oninput="searchStudent()">
+        </div>
+        <div id="reportResults"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB: SUMMARY ══ -->
+<div id="tab-summary" style="display:none">
+  <div class="wrap">
+    <div class="card">
+      <div class="ch navy" style="gap:14px">
+        <div>
+          <div class="ct">Class Attendance Summary</div>
+          <div class="cm" id="sumMeta">All recorded sessions</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div class="dwrap">
+            <svg width="60" height="60" viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="7"/>
+              <circle id="donutRing" cx="30" cy="30" r="24" fill="none" stroke="#2ecc71" stroke-width="7" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"/>
+            </svg>
+            <div class="dlbl"><div class="dpct" id="donutPct">—</div><div class="dsub">avg</div></div>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button class="btn btn-o btn-sm" onclick="exportSumExcel()">📊 Excel</button>
+            <button class="btn btn-o btn-sm" onclick="window.print()">🖨 Print</button>
+          </div>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr><th>#</th><th>Student Name</th><th>Present</th><th>Absent</th><th>Total Days</th><th>Rate</th></tr></thead>
+          <tbody id="sumBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB: SETTINGS ══ -->
+<div id="tab-settings" style="display:none">
+  <div class="wrap">
+    <div class="grid2x2">
+
+      <!-- 1. School Info -->
+      <div class="card">
+        <div class="ch navy"><div class="ct">🏫 School Information</div></div>
+        <div class="cbody">
+          <div class="fg">
+            <label class="fl">School Name</label>
+            <input type="text" class="fi" id="setName" placeholder="e.g. Elwak DEB Comprehensive School">
+          </div>
+          <div class="fg">
+            <label class="fl">Subtitle / Location</label>
+            <input type="text" class="fi" id="setSub" placeholder="e.g. Mandera County, Kenya">
+          </div>
+          <div class="fg">
+            <label class="fl">Logo Emoji</label>
+            <input type="text" class="fi" id="setEmoji" placeholder="📋" maxlength="4" style="max-width:80px">
+          </div>
+          <button class="btn btn-g" onclick="saveSchool()">💾 Save School Info</button>
+        </div>
+      </div>
+
+      <!-- 2. Classes -->
+      <div class="card">
+        <div class="ch navy"><div class="ct">📚 Manage Classes</div></div>
+        <div class="cbody">
+          <div id="classListUI" style="display:flex;flex-direction:column;gap:7px;margin-bottom:13px"></div>
+          <div style="display:flex;gap:7px">
+            <input type="text" class="fi" id="newClassInput" placeholder="e.g. Form 1A or Grade 6" style="flex:1">
+            <button class="btn btn-g" onclick="addClass()">+ Add</button>
+          </div>
+          <div class="fn" style="margin-top:7px">⚠️ Removing a class also deletes all its records.</div>
+        </div>
+      </div>
+
+      <!-- 3. Subjects -->
+      <div class="card">
+        <div class="ch navy"><div class="ct">📖 Manage Subjects</div></div>
+        <div class="cbody">
+          <div id="subjListUI" style="display:flex;flex-direction:column;gap:7px;margin-bottom:13px"></div>
+          <div style="display:flex;gap:7px">
+            <input type="text" class="fi" id="newSubjInput" placeholder="e.g. Geography or Music" style="flex:1">
+            <button class="btn btn-g" onclick="addSubj()">+ Add</button>
+          </div>
+          <div class="fn" style="margin-top:7px">"General" is always kept as the default.</div>
+        </div>
+      </div>
+
+      <!-- 4. Data Management -->
+      <div class="card">
+        <div class="ch navy"><div class="ct">🗄️ Data Management</div></div>
+        <div class="cbody">
+          <div class="fg">
+            <label class="fl">Backup all data</label>
+            <button class="btn btn-b btn-full" onclick="backup()">⬇️ Download Backup (.json)</button>
+          </div>
+          <div class="fg">
+            <label class="fl">Restore from backup</label>
+            <input type="file" class="fi" id="restoreFile" accept=".json" style="margin-bottom:7px">
+            <button class="btn btn-a btn-full" onclick="restore()">⬆️ Restore Backup</button>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
+          <label class="fl" style="color:var(--red)">Danger Zone</label>
+          <button class="btn btn-d btn-full" onclick="clearAll()">🗑️ Clear ALL Data</button>
+          <div class="fn">Permanently deletes all students and attendance records.</div>
+        </div>
+      </div>
+
+      <!-- 5. QR Code -->
+      <div class="card" style="grid-column:1/-1">
+        <div class="ch navy"><div class="ct">📲 QR Code Sharer</div></div>
+        <div class="cbody">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+            <div>
+              <p style="font-size:13px;color:var(--inkm);line-height:1.7;margin-bottom:14px">
+                After uploading to <b>tiiny.host</b> or <b>Netlify</b>, paste your URL below to generate a scannable QR code for teachers and students.
+              </p>
+              <div class="fg">
+                <label class="fl">Your Live URL</label>
+                <input type="text" class="fi" id="qrUrl" placeholder="https://my-school.tiiny.site" oninput="genQR()">
+              </div>
+              <div style="background:var(--bl);border-left:3px solid var(--blue);border-radius:8px;padding:10px 13px;margin-top:4px">
+                <div style="font-size:12px;font-weight:700;color:var(--blue);margin-bottom:4px">How to get a free link:</div>
+                <ol style="font-size:12px;color:#1e3a8a;padding-left:15px;line-height:1.9">
+                  <li>Go to <b>tiiny.host</b></li>
+                  <li>Upload <b>attendance_register.html</b></li>
+                  <li>Copy the link they give you</li>
+                  <li>Paste it above — QR appears!</li>
+                </ol>
+              </div>
+            </div>
+            <div id="qrBox" style="display:none;flex-direction:column;align-items:center;gap:12px;padding:16px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
+              <div id="qrCanvas" style="background:#fff;padding:10px;border-radius:8px;box-shadow:var(--sh)"></div>
+              <div style="text-align:center">
+                <div style="font-size:11px;font-weight:700;color:var(--inkm);margin-bottom:3px" id="qrUrlLabel"></div>
+                <div style="font-size:11px;color:var(--inkl)">Scan with any phone camera</div>
+              </div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center">
+                <button class="btn btn-g btn-sm" onclick="dlQR()">⬇️ Download QR</button>
+                <button class="btn btn-o btn-sm" onclick="printQR()">🖨 Print QR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Add Student ══ -->
+<div class="moverlay" id="addModal">
+  <div class="modal">
+    <div class="mh"><div class="mt">Add New Student</div><button class="mc" onclick="closeModal('addModal')">×</button></div>
+    <div class="mb">
+      <div class="fg"><label class="fl">Full Name *</label><input type="text" class="fi" id="newName" placeholder="e.g. Amina Hassan Ali"></div>
+      <div class="fg"><label class="fl">Parent / Guardian Phone</label><input type="text" class="fi" id="newPhone" placeholder="e.g. +254 712 345 678"></div>
+      <div class="fg"><label class="fl">Add to Class</label><select class="fsel" id="newClass"></select></div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-o" onclick="closeModal('addModal')">Cancel</button>
+      <button class="btn btn-g" onclick="addStudent()">Add Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Import ══ -->
+<div class="moverlay" id="importModal">
+  <div class="modal">
+    <div class="mh"><div class="mt">Import Students</div><button class="mc" onclick="closeModal('importModal')">×</button></div>
+    <div class="mb">
+      <div class="fg">
+        <label class="fl">Upload .docx or .txt file</label>
+        <input type="file" class="fi" id="importFile" accept=".docx,.txt">
+        <div class="fn">Format: <code>Name | Phone</code> — one student per line</div>
+      </div>
+      <div class="fg">
+        <label class="fl">Or paste list here</label>
+        <textarea class="fta" id="pasteArea" rows="6" placeholder="Amina Hassan Ali | +254712345678&#10;Mohamed Abdi Omar&#10;Fatuma Wako Ibrahim | +254712345679"></textarea>
+      </div>
+      <div class="fg"><label class="fl">Import into class</label><select class="fsel" id="importClass"></select></div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-o" onclick="closeModal('importModal')">Cancel</button>
+      <button class="btn btn-g" onclick="importStudents()">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: SMS ══ -->
+<div class="moverlay" id="smsModal">
+  <div class="modal">
+    <div class="mh"><div class="mt">📱 Notify Parent</div><button class="mc" onclick="closeModal('smsModal')">×</button></div>
+    <div class="mb">
+      <div class="fg"><label class="fl">Parent Phone</label><input type="text" class="fi" id="smsPhone" placeholder="+254 7XX XXX XXX"></div>
+      <div class="fg">
+        <label class="fl">Message</label>
+        <textarea class="fta" id="smsBody" rows="6"></textarea>
+        <div class="fn">Opens your SMS app with this message ready.</div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-o" onclick="closeModal('smsModal')">Cancel</button>
+      <button class="btn btn-g" onclick="sendSMS()">Open SMS App</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE & STORAGE
+// ═══════════════════════════════════════════════
+const SK = 'attReg_v5';
+
+function defaultState() {
+  return {
+    school: { name: 'Attendance Register', sub: 'Elwak DEB Comprehensive School · Mandera', emoji: '📋' },
+    classes: ['Grade 7A','Grade 7B','Grade 8A','Grade 8B','Grade 9A','Grade 9B'],
+    subjects: ['General','Mathematics','English','Kiswahili','Social Studies','Science','CRE/IRE','Agriculture','Life Skills'],
+    data: {}
+  };
+}
+
+let S = (function() {
+  try { const r = localStorage.getItem(SK); return r ? JSON.parse(r) : defaultState(); }
+  catch(e) { return defaultState(); }
+})();
+
+function save() {
+  try { localStorage.setItem(SK, JSON.stringify(S)); }
+  catch(e) { toast('Storage full — export data first!', 'red'); }
+}
+
+// Ensure state has all required keys (migration safety)
+function ensureState() {
+  if (!S.school) S.school = { name: 'Attendance Register', sub: '', emoji: '📋' };
+  if (!S.classes || !S.classes.length) S.classes = ['Grade 7A','Grade 7B','Grade 8A','Grade 8B'];
+  if (!S.subjects || !S.subjects.length) S.subjects = ['General'];
+  if (!S.subjects.includes('General')) S.subjects.unshift('General');
+  if (!S.data) S.data = {};
+}
+
+function getCls(cls) {
+  cls = cls || curClass;
+  if (!S.data[cls]) S.data[cls] = { students: [], records: {} };
+  return S.data[cls];
+}
+
+// ═══ GLOBALS ═══
+let curClass = '';
+let curSubj = 'General';
+let calY, calM;
+let selDate = todayStr();
+
+// ═══ UTILS ═══
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function fmtDate(s) { return new Date(s + 'T00:00:00').toLocaleDateString('en-KE', { weekday:'long', year:'numeric', month:'long', day:'numeric' }); }
+function shortDate(s) { return new Date(s + 'T00:00:00').toLocaleDateString('en-KE', { day:'2-digit', month:'short', year:'numeric' }); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function nextId(cls) { const cd = getCls(cls); return cd.students.reduce((m,s) => Math.max(m, s.id), 0) + 1; }
+function getRec(d, subj, cls) { const cd = getCls(cls); return (cd.records[d] && cd.records[d][subj]) ? cd.records[d][subj] : {}; }
+
+// ═══ CLOCK ═══
+function updateClock() {
+  const n = new Date();
+  const h = n.getHours(), m = String(n.getMinutes()).padStart(2,'0'), s = String(n.getSeconds()).padStart(2,'0');
+  document.getElementById('clockEl').textContent = `${String(h%12||12).padStart(2,'0')}:${m}:${s} ${h>=12?'PM':'AM'}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══ HEADER ═══
+function applyHeader() {
+  document.getElementById('hLogo').textContent = S.school.emoji || '📋';
+  document.getElementById('hTitle').textContent = S.school.name || 'Attendance Register';
+  document.getElementById('hSub').textContent = S.school.sub || '';
+  document.title = (S.school.name || 'Attendance Register');
+}
+
+// ═══ CLASS SELECT ═══
+function buildClassSelect() {
+  const opts = S.classes.map(c => `<option value="${esc(c)}" ${c === curClass ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  document.getElementById('classSelect').innerHTML = opts;
+  ['newClass','importClass'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = S.classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  });
+}
+
+function onClassChange() {
+  curClass = document.getElementById('classSelect').value;
+  renderCal(); renderReg();
+}
+
+// ═══ SUBJECT CHIPS ═══
+function buildSubjChips() {
+  document.getElementById('subjBar').innerHTML =
+    '<span class="slbl">Subject:</span>' +
+    S.subjects.map(s => `<span class="chip${s === curSubj ? ' active' : ''}" onclick="pickSubj(this,'${esc(s)}')">${esc(s)}</span>`).join('');
+}
+
+function pickSubj(el, s) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  curSubj = s;
+  renderReg(); renderCal();
+}
+
+// ═══ CALENDAR ═══
+function initCal() {
+  const t = new Date(); calY = t.getFullYear(); calM = t.getMonth();
+  renderCal();
+}
+function changeMonth(d) {
+  calM += d;
+  if (calM > 11) { calM = 0; calY++; }
+  if (calM < 0) { calM = 11; calY--; }
+  renderCal();
+}
+function goToday() {
+  const t = new Date(); calY = t.getFullYear(); calM = t.getMonth();
+  selDate = todayStr(); renderCal(); renderReg();
+}
+function pickDate(d) { selDate = d; renderCal(); renderReg(); }
+
+function renderCal() {
+  const cd = getCls();
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calTitle').textContent = `${MONTHS[calM]} ${calY}`;
+  const pfx = `${calY}-${String(calM+1).padStart(2,'0')}`;
+  const sess = Object.keys(cd.records).filter(d => d.startsWith(pfx)).length;
+  document.getElementById('calMeta').textContent = `${sess} session${sess !== 1 ? 's' : ''} recorded`;
+  document.getElementById('selBar').textContent = '📅 ' + fmtDate(selDate);
+  const fd = new Date(calY, calM, 1).getDay();
+  const dim = new Date(calY, calM + 1, 0).getDate();
+  const today = todayStr();
+  let h = '';
+  for (let i = 0; i < fd; i++) h += '<div class="cc empty"></div>';
+  for (let d = 1; d <= dim; d++) {
+    const ds = `${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow = new Date(ds + 'T00:00:00').getDay();
+    let c = 'cc';
+    if (ds === today) c += ' today';
+    if (ds === selDate) c += ' sel';
+    const hasRec = cd.records[ds] && cd.records[ds][curSubj] && Object.keys(cd.records[ds][curSubj]).length;
+    if (hasRec) c += ' hr';
+    if ((dow === 0 || dow === 6) && ds !== selDate) c += ' wknd';
+    h += `<div class="${c}" onclick="pickDate('${ds}')">${d}</div>`;
+  }
+  document.getElementById('calCells').innerHTML = h;
+}
+
+// ═══ REGISTER ═══
+function renderReg() {
+  const cd = getCls();
+  const rec = getRec(selDate, curSubj);
+  const filter = (document.getElementById('regSearch').value || '').toLowerCase();
+  document.getElementById('regTitle').textContent = `${curClass} · ${curSubj}`;
+  document.getElementById('regMeta').textContent = fmtDate(selDate);
+  const filtered = cd.students.filter(s => s.name.toLowerCase().includes(filter));
+  let h = '';
+  if (!filtered.length) {
+    h = `<tr><td colspan="5"><div class="empty-st"><div class="eico">🔍</div><p>No students match.</p></div></td></tr>`;
+  } else {
+    filtered.forEach((s, i) => {
+      const att = rec[s.id] || '';
+      h += `<tr>
+        <td><span class="snum">${String(i+1).padStart(2,'0')}</span></td>
+        <td><span class="sname">${esc(s.name)}</span><span class="sph">${s.phone ? '📱 '+s.phone : '<em style="color:#ccc">No phone</em>'}</span></td>
+        <td><span class="mono" style="font-size:12px">${s.phone || '—'}</span></td>
+        <td><div class="attog">
+          <button class="abtn pbtn${att==='P'?' on':''}" onclick="markS(${s.id},'P')">✓</button>
+          <span class="asts ${att||'none'}">${att||'—'}</span>
+          <button class="abtn xbtn${att==='A'?' on':''}" onclick="markS(${s.id},'A')">✗</button>
+        </div></td>
+        <td style="text-align:center"><button class="delbtn" onclick="delStudent(${s.id})">🗑</button></td>
+      </tr>`;
+    });
+  }
+  document.getElementById('regBody').innerHTML = h;
+  updateStats(rec, cd.students);
+}
+
+function markS(sid, status) {
+  const cd = getCls();
+  const student = cd.students.find(s => s.id === sid);
+  if (!cd.records[selDate]) cd.records[selDate] = {};
+  if (!cd.records[selDate][curSubj]) cd.records[selDate][curSubj] = {};
+  if (cd.records[selDate][curSubj][sid] === status) delete cd.records[selDate][curSubj][sid];
+  else cd.records[selDate][curSubj][sid] = status;
+  if (!Object.keys(cd.records[selDate][curSubj]).length) delete cd.records[selDate][curSubj];
+  if (!Object.keys(cd.records[selDate]).length) delete cd.records[selDate];
+  save();
+  if (status === 'A' && student) openSMS(student);
+  renderReg(); renderCal();
+}
+
+function markAll(status) {
+  const cd = getCls();
+  if (status === '') {
+    if (cd.records[selDate]) { delete cd.records[selDate][curSubj]; if (!Object.keys(cd.records[selDate]).length) delete cd.records[selDate]; }
+  } else {
+    if (!cd.records[selDate]) cd.records[selDate] = {};
+    cd.records[selDate][curSubj] = {};
+    cd.students.forEach(s => { cd.records[selDate][curSubj][s.id] = status; });
+  }
+  save(); renderReg(); renderCal();
+  toast(status==='P'?'✓ All marked Present':status==='A'?'✗ All marked Absent':'Cleared', status==='P'?'green':status==='A'?'red':'');
+}
+
+function updateStats(rec, students) {
+  const p = students.filter(s => rec[s.id] === 'P').length;
+  const a = students.filter(s => rec[s.id] === 'A').length;
+  const pct = p+a > 0 ? Math.round(p/(p+a)*100) : null;
+  document.getElementById('stP').textContent = p;
+  document.getElementById('stA').textContent = a;
+  document.getElementById('stT').textContent = students.length;
+  document.getElementById('stPct').textContent = pct !== null ? pct+'%' : '—';
+}
+
+function delStudent(sid) {
+  const cd = getCls();
+  const s = cd.students.find(s => s.id === sid);
+  if (!s || !confirm(`Delete ${s.name} from ${curClass}?`)) return;
+  cd.students = cd.students.filter(x => x.id !== sid);
+  Object.keys(cd.records).forEach(d => {
+    Object.keys(cd.records[d]).forEach(subj => {
+      delete cd.records[d][subj][sid];
+      if (!Object.keys(cd.records[d][subj]).length) delete cd.records[d][subj];
+    });
+    if (!Object.keys(cd.records[d]).length) delete cd.records[d];
+  });
+  save(); renderReg(); renderCal();
+  toast(`✓ ${s.name} removed`, 'green');
+}
+
+function saveAtt() { save(); toast('✓ Saved — ' + shortDate(selDate), 'green'); }
+
+// ═══ ADD STUDENT ═══
+function openAddModal() {
+  document.getElementById('newName').value = '';
+  document.getElementById('newPhone').value = '';
+  buildClassSelect();
+  document.getElementById('newClass').value = curClass;
+  openModal('addModal');
+}
+function addStudent() {
+  const name = document.getElementById('newName').value.trim();
+  const phone = document.getElementById('newPhone').value.trim();
+  const cls = document.getElementById('newClass').value;
+  if (!name) { toast('Enter student name', 'red'); return; }
+  const cd = getCls(cls);
+  cd.students.push({ id: nextId(cls), name, phone });
+  save(); closeModal('addModal'); renderReg();
+  toast(`✓ ${name} added to ${cls}`, 'green');
+}
+
+// ═══ IMPORT ═══
+function openImportModal() {
+  document.getElementById('importFile').value = '';
+  document.getElementById('pasteArea').value = '';
+  buildClassSelect();
+  document.getElementById('importClass').value = curClass;
+  openModal('importModal');
+}
+function parseLines(text) {
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const p = l.split('|').map(x => x.trim());
+    return { name: (p[0]||'').replace(/\s*[-,]\s*(m|male|f|female)\s*$/i,'').trim(), phone: p[1]||'' };
+  }).filter(s => s.name);
+}
+function doParse(list, cls) {
+  const cd = getCls(cls);
+  const ex = new Set(cd.students.map(s => s.name.toLowerCase()));
+  let added = 0;
+  list.forEach(item => {
+    if (!ex.has(item.name.toLowerCase())) {
+      cd.students.push({ id: nextId(cls), name: item.name, phone: item.phone||'' });
+      ex.add(item.name.toLowerCase()); added++;
+    }
+  });
+  if (added) save();
+  renderReg();
+  return added;
+}
+async function importStudents() {
+  const file = document.getElementById('importFile').files[0];
+  const txt = document.getElementById('pasteArea').value.trim();
+  const cls = document.getElementById('importClass').value;
+  if (txt) { const n = doParse(parseLines(txt), cls); closeModal('importModal'); toast(n ? `✓ Imported ${n} student(s)` : 'No new students', n ? 'green' : 'red'); return; }
+  if (!file) { toast('Choose a file or paste names', 'red'); return; }
+  if (file.name.endsWith('.txt')) { const t = await file.text(); const n = doParse(parseLines(t), cls); closeModal('importModal'); toast(`✓ Imported ${n} student(s)`, 'green'); return; }
+  if (file.name.endsWith('.docx')) {
+    try { const ab = await file.arrayBuffer(); const r = await mammoth.extractRawText({arrayBuffer:ab}); const n = doParse(parseLines(r.value), cls); closeModal('importModal'); toast(`✓ Imported ${n} student(s)`, 'green'); }
+    catch(e) { toast('Could not read .docx — try .txt', 'red'); }
+    return;
+  }
+  toast('Unsupported file type', 'red');
+}
+
+// ═══ SMS ═══
+function openSMS(student) {
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-KE', {hour:'2-digit', minute:'2-digit'});
+  const msg = `Assalamu Alaykum,\nDear Parent/Guardian,\n\n${student.name} was marked ABSENT for ${curSubj} on ${fmtDate(selDate)} at ${time}.\n\nPlease follow up urgently.\n\nThank you,\n${S.school.name || 'School'}`;
+  document.getElementById('smsPhone').value = student.phone || '';
+  document.getElementById('smsBody').value = msg;
+  openModal('smsModal');
+}
+function sendSMS() {
+  const ph = document.getElementById('smsPhone').value.trim().replace(/[^\d+]/g,'');
+  const msg = document.getElementById('smsBody').value.trim();
+  if (!ph) { toast('Enter a phone number', 'red'); return; }
+  window.location.href = `sms:${encodeURIComponent(ph)}?body=${encodeURIComponent(msg)}`;
+  toast('Opening SMS app…', 'green');
+}
+
+// ═══ STUDENT REPORT ═══
+function searchStudent() {
+  const q = document.getElementById('reportSearch').value.trim().toLowerCase();
+  const res = document.getElementById('reportResults');
+  if (!q) { res.innerHTML = ''; return; }
+  const cd = getCls();
+  const matches = cd.students.filter(s => s.name.toLowerCase().includes(q));
+  if (!matches.length) { res.innerHTML = `<div class="empty-st"><div class="eico">👤</div><p>No student found matching "<b>${esc(q)}</b>" in ${curClass}.</p></div>`; return; }
+  const allDates = Object.keys(cd.records).sort();
+  res.innerHTML = matches.map(s => {
+    let tp = 0, ta = 0; const absDays = [];
+    allDates.forEach(d => { S.subjects.forEach(subj => { const r = getRec(d, subj); if (r[s.id]==='P') tp++; else if (r[s.id]==='A') { ta++; if (!absDays.includes(d)) absDays.push(d); } }); });
+    const tot = tp+ta; const pct = tot > 0 ? Math.round(tp/tot*100) : 0;
+    const pc = pct>=75?'var(--green)':pct>=50?'var(--amber)':'var(--red)';
+    const subjRows = S.subjects.map(subj => {
+      let sp=0,sa=0;
+      allDates.forEach(d => { const r=getRec(d,subj); if(r[s.id]==='P')sp++; else if(r[s.id]==='A')sa++; });
+      const st=sp+sa; if(!st) return '';
+      const sp2=st>0?Math.round(sp/st*100):0; const c2=sp2>=75?'g':sp2>=50?'a':'r';
+      return `<tr><td>${esc(subj)}</td><td style="color:var(--green);font-weight:700">${sp}</td><td style="color:var(--red);font-weight:700">${sa}</td><td>${st}</td><td><span class="pchip ${c2}">${sp2}%</span></td></tr>`;
+    }).join('');
+    const absHtml = absDays.length ? absDays.map(d=>`<span class="atag">✗ ${shortDate(d)}</span>`).join('') : '<span style="color:var(--inkl);font-size:13px">No absences — great record! 🎉</span>';
+    return `<div class="rcard">
+      <div class="rch">
+        <div><div class="rcn">${esc(s.name)}</div><div class="rcm">${curClass}${s.phone?' · '+s.phone:''}</div></div>
+        <div style="text-align:right"><div style="font-size:28px;font-weight:800;font-family:'IBM Plex Mono',monospace;color:${pc}">${pct}%</div><div style="font-size:10px;color:#99aacc">Overall Rate</div></div>
+      </div>
+      <div class="rcst">
+        <div class="rcstb"><div class="rcsv" style="color:var(--green)">${tp}</div><div class="rcsl">Present</div></div>
+        <div class="rcstb"><div class="rcsv" style="color:var(--red)">${ta}</div><div class="rcsl">Absent</div></div>
+        <div class="rcstb"><div class="rcsv">${tot}</div><div class="rcsl">Recorded</div></div>
+        <div class="rcstb"><div class="rcsv" style="color:${pc}">${pct}%</div><div class="rcsl">Rate</div></div>
+      </div>
+      ${subjRows ? `<div style="padding:12px 16px;border-bottom:1px solid var(--border)"><div class="algt">📚 Subject Breakdown</div><div style="overflow-x:auto"><table class="srtbl"><thead><tr><th>Subject</th><th>Present</th><th>Absent</th><th>Total</th><th>Rate</th></tr></thead><tbody>${subjRows}</tbody></table></div></div>` : ''}
+      <div class="alog"><div class="algt">📅 Absent dates:</div>${absHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══ SUMMARY ═══
+function renderSum() {
+  const cd = getCls();
+  const allDates = Object.keys(cd.records).sort();
+  document.getElementById('sumMeta').textContent = `${curClass} · ${allDates.length} day(s) recorded`;
+  if (!cd.students.length) { document.getElementById('sumBody').innerHTML = `<tr><td colspan="6"><div class="empty-st"><div class="eico">📋</div><p>No students yet.</p></div></td></tr>`; return; }
+  const rows = cd.students.map(s => {
+    let p=0,a=0;
+    allDates.forEach(d => { S.subjects.forEach(subj => { const r=getRec(d,subj); if(r[s.id]==='P')p++; else if(r[s.id]==='A')a++; }); });
+    const tot=p+a; const pct=tot>0?Math.round(p/tot*100):null;
+    return {s,p,a,tot,pct};
+  }).sort((a,b) => (b.pct??-1)-(a.pct??-1));
+  const allPcts = rows.map(r=>r.pct).filter(v=>v!==null);
+  const avg = allPcts.length ? Math.round(allPcts.reduce((a,b)=>a+b,0)/allPcts.length) : null;
+  document.getElementById('donutPct').textContent = avg!==null ? avg+'%' : '—';
+  const CIRC = 150.8;
+  document.getElementById('donutRing').setAttribute('stroke-dashoffset', avg!==null ? CIRC*(1-avg/100) : CIRC);
+  document.getElementById('donutRing').setAttribute('stroke', avg===null?'#666':avg>=75?'#2ecc71':avg>=50?'#e67e22':'#e74c3c');
+  document.getElementById('sumBody').innerHTML = rows.map(({s,p,a,tot,pct},i) => {
+    const c = pct===null?'':'pchip '+(pct>=75?'g':pct>=50?'a':'r');
+    const bc = pct!==null&&pct<50?'r':pct!==null&&pct<75?'a':'';
+    return `<tr>
+      <td><span class="snum">${String(i+1).padStart(2,'0')}</span></td>
+      <td><span class="sname">${esc(s.name)}</span><span class="sph">${s.phone?'📱 '+s.phone:''}</span></td>
+      <td class="mono" style="color:var(--green);font-weight:700">${p}</td>
+      <td class="mono" style="color:var(--red);font-weight:700">${a}</td>
+      <td class="mono">${tot}</td>
+      <td><span class="${c}">${pct!==null?pct+'%':'—'}</span><span class="pbw"><span class="pbf ${bc}" style="width:${pct??0}%"></span></span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══ SETTINGS ═══
+function loadSettings() {
+  document.getElementById('setName').value = S.school.name || '';
+  document.getElementById('setSub').value = S.school.sub || '';
+  document.getElementById('setEmoji').value = S.school.emoji || '📋';
+  renderClassList();
+  renderSubjList();
+}
+
+function saveSchool() {
+  S.school.name = document.getElementById('setName').value.trim() || 'Attendance Register';
+  S.school.sub = document.getElementById('setSub').value.trim();
+  S.school.emoji = document.getElementById('setEmoji').value.trim() || '📋';
+  save(); applyHeader();
+  toast('✓ School info saved', 'green');
+}
+
+function renderClassList() {
+  document.getElementById('classListUI').innerHTML = S.classes.map((c, i) => `
+    <div class="sli">
+      <span class="sli-name">📚 ${esc(c)}</span>
+      <button class="sli-del" onclick="removeClass(${i})">Remove</button>
+    </div>`).join('');
+}
+
+function addClass() {
+  const v = document.getElementById('newClassInput').value.trim();
+  if (!v) { toast('Enter a class name', 'red'); return; }
+  if (S.classes.includes(v)) { toast('Class already exists', 'amber'); return; }
+  S.classes.push(v); save(); buildClassSelect(); renderClassList();
+  document.getElementById('newClassInput').value = '';
+  toast(`✓ ${v} added`, 'green');
+}
+
+function removeClass(i) {
+  const cls = S.classes[i];
+  if (!confirm(`Remove "${cls}"? All its records will be deleted permanently.`)) return;
+  S.classes.splice(i, 1);
+  delete S.data[cls];
+  if (!S.classes.includes(curClass)) { curClass = S.classes[0] || ''; }
+  save(); buildClassSelect(); renderClassList(); renderReg(); renderCal();
+  toast(`✓ ${cls} removed`, 'green');
+}
+
+function renderSubjList() {
+  document.getElementById('subjListUI').innerHTML = S.subjects.map((s, i) => `
+    <div class="sli">
+      <span class="sli-name">📖 ${esc(s)}</span>
+      ${s === 'General'
+        ? '<span style="font-size:11px;color:var(--inkl)">default</span>'
+        : `<button class="sli-del" onclick="removeSubj(${i})">Remove</button>`}
+    </div>`).join('');
+}
+
+function addSubj() {
+  const v = document.getElementById('newSubjInput').value.trim();
+  if (!v) { toast('Enter a subject name', 'red'); return; }
+  if (S.subjects.includes(v)) { toast('Subject already exists', 'amber'); return; }
+  S.subjects.push(v); save(); buildSubjChips(); renderSubjList();
+  document.getElementById('newSubjInput').value = '';
+  toast(`✓ ${v} added`, 'green');
+}
+
+function removeSubj(i) {
+  const s = S.subjects[i];
+  if (s === 'General') return;
+  if (!confirm(`Remove subject "${s}"?`)) return;
+  S.subjects.splice(i, 1);
+  if (curSubj === s) curSubj = 'General';
+  save(); buildSubjChips(); renderSubjList();
+  toast(`✓ ${s} removed`, 'green');
+}
+
+// ═══ DATA MANAGEMENT ═══
+function backup() {
+  const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `attendance_backup_${todayStr()}.json`; a.click();
+  toast('✓ Backup downloaded', 'green');
+}
+async function restore() {
+  const file = document.getElementById('restoreFile').files[0];
+  if (!file) { toast('Choose a backup .json file', 'red'); return; }
+  try {
+    const txt = await file.text(); const data = JSON.parse(txt);
+    if (!data.classes || !data.data) throw new Error('Invalid');
+    if (!confirm('Restore this backup? Current data will be replaced.')) return;
+    S = data; save(); init();
+    toast('✓ Backup restored', 'green');
+  } catch(e) { toast('Invalid backup file', 'red'); }
+}
+function clearAll() {
+  if (!confirm('Delete ALL data for every class? This cannot be undone.')) return;
+  S = defaultState(); save(); init();
+  toast('✓ All data cleared', 'amber');
+}
+
+// ═══ EXPORT EXCEL ═══
+function exportExcel() {
+  const cd = getCls(); const rec = getRec(selDate, curSubj);
+  const ws = [
+    [S.school.name || 'School'],
+    [`Class: ${curClass} | Subject: ${curSubj} | Date: ${fmtDate(selDate)}`],
+    [], ['#','Student Name','Parent Phone','Attendance']
+  ];
+  cd.students.forEach((s,i) => ws.push([i+1, s.name, s.phone||'', rec[s.id]||'—']));
+  const p = cd.students.filter(s=>rec[s.id]==='P').length, a = cd.students.filter(s=>rec[s.id]==='A').length;
+  ws.push([], [`Present: ${p}`, `Absent: ${a}`, `Total: ${cd.students.length}`, `Rate: ${p+a>0?Math.round(p/(p+a)*100):0}%`]);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ws), curClass);
+  XLSX.writeFile(wb, `Attendance_${curClass}_${selDate}.xlsx`);
+  toast('📊 Excel exported', 'green');
+}
+function exportSumExcel() {
+  const cd = getCls(); const allDates = Object.keys(cd.records).sort();
+  const ws = [[S.school.name||'School'],[`Summary: ${curClass}`],[],['#','Name','Phone','Present','Absent','Total','Rate %']];
+  cd.students.forEach((s,i) => {
+    let p=0,a=0;
+    allDates.forEach(d => { S.subjects.forEach(subj => { const r=getRec(d,subj); if(r[s.id]==='P')p++; else if(r[s.id]==='A')a++; }); });
+    const tot=p+a; ws.push([i+1,s.name,s.phone||'',p,a,tot,tot>0?Math.round(p/tot*100)+'%':'—']);
+  });
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ws), 'Summary');
+  XLSX.writeFile(wb, `Summary_${curClass}.xlsx`);
+  toast('📊 Summary exported', 'green');
+}
+
+// ═══ QR CODE ═══
+let qrObj = null;
+function genQR() {
+  const url = document.getElementById('qrUrl').value.trim();
+  const box = document.getElementById('qrBox');
+  const canvas = document.getElementById('qrCanvas');
+  if (!url) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  document.getElementById('qrUrlLabel').textContent = url;
+  canvas.innerHTML = '';
+  try {
+    qrObj = new QRCode(canvas, { text: url, width: 180, height: 180, colorDark: '#0f1b35', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+  } catch(e) { canvas.innerHTML = '<p style="color:red;font-size:12px">Could not generate QR</p>'; }
+}
+function dlQR() {
+  const canvas = document.getElementById('qrCanvas');
+  const img = canvas.querySelector('img') || canvas.querySelector('canvas');
+  if (!img) { toast('Generate a QR first', 'red'); return; }
+  const a = document.createElement('a');
+  a.href = img.tagName === 'CANVAS' ? img.toDataURL('image/png') : img.src;
+  a.download = 'school_qr.png'; a.click();
+  toast('✓ QR downloaded', 'green');
+}
+function printQR() {
+  const url = document.getElementById('qrUrl').value.trim();
+  const canvas = document.getElementById('qrCanvas');
+  const img = canvas.querySelector('img') || canvas.querySelector('canvas');
+  if (!img) { toast('Generate a QR first', 'red'); return; }
+  const src = img.tagName === 'CANVAS' ? img.toDataURL('image/png') : img.src;
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head><title>QR Code</title>
+  <style>body{font-family:Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#fff;gap:14px;padding:20px;text-align:center}
+  h1{font-size:20px;color:#0f1b35}p{font-size:13px;color:#555}img{width:200px;height:200px}.url{font-size:11px;color:#999;word-break:break-all;max-width:240px}</style></head>
+  <body><div style="font-size:36px">${esc(S.school.emoji||'📋')}</div>
+  <h1>${esc(S.school.name||'Attendance Register')}</h1>
+  <p>${esc(S.school.sub||'')}</p>
+  <img src="${src}"/>
+  <div class="url">${esc(url)}</div>
+  <p style="font-size:12px;color:#aaa">Scan with phone camera to open the register</p>
+  </body></html>`);
+  win.document.close();
+  setTimeout(() => win.print(), 500);
+}
+
+// ═══ TABS ═══
+function switchTab(tab) {
+  ['register','search','summary','settings'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t === tab ? '' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', ['register','search','summary','settings'][i] === tab);
+  });
+  if (tab === 'summary') renderSum();
+  if (tab === 'settings') loadSettings();
+  if (tab === 'search') { document.getElementById('reportSearch').value = ''; document.getElementById('reportResults').innerHTML = ''; }
+}
+
+// ═══ MODALS ═══
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ═══ TOAST ═══
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast show ' + (type||'');
+  setTimeout(() => { el.className = 'toast'; }, 2800);
+}
+
+// ═══ INIT ═══
+function init() {
+  ensureState();
+  curClass = S.classes[0] || '';
+  if (!S.subjects.includes(curSubj)) curSubj = 'General';
+  applyHeader(); buildClassSelect(); buildSubjChips();
+  initCal(); renderReg();
+}
+
+init();
+</script>
+</body>
+</html>
